@@ -13,7 +13,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 |---|---|
 | Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
 | Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
-| Now and next (hand-edited programme) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
+| Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
 
 ## Write a new add-on
 
@@ -23,3 +23,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 4. Load the new URL in the screen maker.
 
 The full add-on API (widgets, templates, data, placeholders, scaling) is in [ADDONS.md](https://github.com/TymonDomanko/venue-scroller/blob/main/ADDONS.md). Add-on code has full access to the app, so only load add-ons from repos you trust. Don't put secret keys in these files: the repo is public.
+
+## Live What's On data
+
+`now-next.js` reads `<data worker>/cw/events`, a route on the shared Venue Scroller data worker (venue-scroller PR 6). Until that route is deployed, the widget shows a "Website events unavailable" note and still shows any typed events. The opening hours add-on lists tonight's events when `now-next.js` is also loaded.
