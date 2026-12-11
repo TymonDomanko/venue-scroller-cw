@@ -31,7 +31,7 @@
     var tag = label ? '<div class="cwn-l">' + label + '</div>' : '';
     if (!ev) return '<div class="cwn-card"><div class="cwn-t cwn-none">Nothing scheduled</div></div>';
     return '<div class="cwn-card">' + tag + '<div class="cwn-t">' + ctx.esc(ev.title) + '</div><div class="cwn-s">' +
-      ctx.esc(when(ev, ctx)) + (ev.place ? ' · ' + ctx.esc(ev.place) : '') + '</div></div>';
+      ctx.esc(when(ev, ctx)) + (ev.place ? ' · ' + ctx.esc(ev.place) : '') + (ev.note ? ' · ' + ctx.esc(ev.note) : '') + '</div></div>';
   }
 
 
@@ -45,18 +45,23 @@
     ((data && data.events) || []).forEach(function (e) {
       var days = [];
       for (var i = 0; i < 14; i++) days.push(ymd(Date.now() + i * DAY, tz));
-      function add(date, times) {
+      function add(date, times, note) {
         times.forEach(function (t) {
           var a = hm(t.start), b = t.end ? hm(t.end) : [a[0] + 2, a[1]], d = dparts(date);
-          out.push({ start: wall(d, a[0], a[1], tz), end: wall(d, b[0], b[1], tz), title: e.title, place: e.room || '', fromSite: true });
+          out.push({ start: wall(d, a[0], a[1], tz), end: wall(d, b[0], b[1], tz), title: e.title, place: e.room || '', note: note || '', fromSite: true });
         });
       }
-      if (e.sessions && e.sessions.length) e.sessions.forEach(function (s) { if (s.date >= today && s.times.length) add(s.date, s.times.map(function (t) { return t; })); });
+      if (e.hours && e.hours.length) e.hours.forEach(function (h) {
+        if (h.closed || h.date < today || !h.start) return;
+        add(h.date, [{ start: h.start, end: h.end }], h.lastEntry ? 'last entry ' + clockText(h.lastEntry) : '');
+      });
+      else if (e.sessions && e.sessions.length) e.sessions.forEach(function (s) { if (s.date >= today && s.times.length) add(s.date, s.times.map(function (t) { return t; })); });
       else if (e.weekly !== undefined && e.times && e.times.length) days.forEach(function (day) { if (new Date(day + 'T00:00:00Z').getUTCDay() === e.weekly) add(day, e.times); });
-      else if (showOngoing && e.start && e.start <= today && e.end >= today) ongoing.push({ title: e.title, until: e.end });
+      else if (showOngoing && !(e.hours && e.hours.length) && e.start && e.start <= today && e.end >= today) ongoing.push({ title: e.title, until: e.end });
     });
     return { timed: out, ongoing: ongoing };
   }
+  function clockText(t) { var p = t.split(':'), h = +p[0], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (p[1] === '00' ? '' : ':' + p[1]) + ap; }
   function untilText(d) { var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1]; }
   // share with other CW add-ons
   window.CWEvents = { fromSite: fromSite, ymd: ymd, wall: wall };
