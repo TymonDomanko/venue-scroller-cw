@@ -15,6 +15,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 | Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
 | Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
 | Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
+| Last entry countdown ("Hockney last entry in 45 min", "Wake in Fright starts in 20 min"; needs now-next.js too) | `https://tymondomanko.github.io/venue-scroller-cw/addons/last-entry.js` |
 
 ## Write a new add-on
 
