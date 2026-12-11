@@ -11,6 +11,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 
 | Add-on | URL |
 |---|---|
+| **All Carriageworks add-ons in one** (recommended) | `https://tymondomanko.github.io/venue-scroller-cw/addons/all.js` |
 | Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
 | Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
 | Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
@@ -27,3 +28,7 @@ The full add-on API (widgets, templates, data, placeholders, scaling) is in [ADD
 ## Live What's On data
 
 `now-next.js` reads `<data worker>/cw/events`, a route on the shared Venue Scroller data worker (venue-scroller PR 6). Until that route is deployed, the widget shows a "Website events unavailable" note and still shows any typed events. The opening hours add-on lists tonight's events when `now-next.js` is also loaded.
+
+## One link for everything
+
+`addons/all.js` bundles every add-on in `addons/` (except `template.js`) into one file, so a screen needs only that URL. Don't also add the individual files, or the widgets register twice. It's rebuilt automatically by the *Build all.js* GitHub Action whenever an add-on changes on `main`. To rebuild by hand: `node scripts/build-all.js`.
