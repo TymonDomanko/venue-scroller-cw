@@ -51,10 +51,14 @@
           if (w.showCafe) keys.push('cafe');
           if (w.showBox) keys.push('box');
           if (w.showMarket && n.day === 6) keys.push('market');
-          var rows = keys.map(function (k) {
-            var s = status(HOURS[k], n);
-            return '<div class="cwh-row"><span class="cwh-dot ' + (s.open ? 'on' : 'off') + '"></span><b>' + ctx.esc(NAMES[k]) + '</b><span>' + ctx.esc(s.text) + '</span></div>';
+          var main = status(HOURS.venue, n), tdy = HOURS.venue[n.day];
+          var hero = '<div class="cwh-hero ' + (main.open ? 'on' : 'off') + '"><div class="cwh-pill">' + (main.open ? 'Open now' : 'Closed') + '</div><div class="cwh-big">' + ctx.esc(main.text) + '</div></div>';
+          var rows = keys.slice(1).map(function (k) {
+            var s = status(HOURS[k], n), t = HOURS[k][n.day];
+            return '<div class="cwh-row"><span class="cwh-dot ' + (s.open ? 'on' : 'off') + '"></span><span class="cwh-name">' + ctx.esc(NAMES[k]) + '</span><span class="cwh-hrs">' +
+              ctx.esc(t ? clock(t[0]) + ' – ' + clock(t[1]) : 'Closed today') + '</span></div>';
           }).join('');
+          rows = rows ? '<div class="cwh-list">' + rows + '</div>' : '';
           // event nights: list tonight's sessions that start at or after closing time (needs the now-next add-on loaded)
           var late = '';
           if (window.CWEvents && ctx.data('cwEvents')) {
@@ -62,13 +66,18 @@
             var tonight = ev.filter(function (e) { return window.CWEvents.ymd(e.start, tz) === today && e.end > t0; }).sort(function (a, b) { return a.start - b.start; });
             if (tonight.length) late = '<div class="cwh-note">Tonight: ' + tonight.slice(0, 3).map(function (e) { return ctx.esc(e.title) + ' ' + ctx.esc(ctx.fmtTime(new Date(e.start))); }).join(' · ') + '</div>';
           }
-          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + rows + late + '</div>';
+          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + hero + rows + late + '</div>';
         }
       }
     },
     templates: {
       cwHours: { name: 'CW opening hours', make: function (W) { return [W('cwHours', 4, 4, 40, 19)]; } }
     },
-    css: '.cwh{display:flex;flex-direction:column;justify-content:center;gap:.5em;height:100%;font-weight:600}.cwh-row{display:flex;align-items:center;gap:.6em}.cwh-row b{flex:1;font-weight:800}.cwh-note{font-size:.6em;opacity:.85;font-weight:600}.cwh-dot{width:.6em;height:.6em;border-radius:50%}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
+    css: '.cwh{display:flex;flex-direction:column;justify-content:center;gap:.7em;height:100%;font-weight:600}' +
+      '.cwh-hero{border-radius:.5em;padding:.5em .8em;display:flex;flex-direction:column;gap:.15em;border-left:.18em solid}.cwh-hero.on{background:rgba(61,220,132,.16);border-color:#3ddc84}.cwh-hero.off{background:rgba(255,107,107,.16);border-color:#ff6b6b}' +
+      '.cwh-pill{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.9}.cwh-big{font-size:1.3em;font-weight:800;line-height:1.05}' +
+      '.cwh-list{display:flex;flex-direction:column}.cwh-row{display:flex;align-items:center;gap:.55em;padding:.35em .2em;border-top:1px solid rgba(128,128,128,.3);font-size:.7em}.cwh-row:first-child{border-top:0}' +
+      '.cwh-name{flex:1;font-weight:700}.cwh-hrs{opacity:.9;font-variant-numeric:tabular-nums}.cwh-note{font-size:.55em;opacity:.85;font-weight:600;padding:0 .2em}' +
+      '.cwh-dot{width:.5em;height:.5em;border-radius:50%;flex:none}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
   });
 })();

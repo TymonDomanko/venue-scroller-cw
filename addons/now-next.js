@@ -28,8 +28,9 @@
     var tz = ctx.venue && ctx.venue.tz, day = ymd(ev.start, tz) === ymd(Date.now(), tz) ? '' : ctx.fmtDate(new Date(ev.start), 'weekday') + ' ';
     return day + ctx.fmtTime(new Date(ev.start)) + ' – ' + ctx.fmtTime(new Date(ev.end)); }
   function card(label, ev, ctx) {
-    if (!ev) return '<div class="cwn-card"><div class="cwn-l">' + label + '</div><div class="cwn-t cwn-none">Nothing scheduled</div></div>';
-    return '<div class="cwn-card"><div class="cwn-l">' + label + '</div><div class="cwn-t">' + ctx.esc(ev.title) + '</div><div class="cwn-s">' +
+    var tag = label ? '<div class="cwn-l">' + label + '</div>' : '';
+    if (!ev) return '<div class="cwn-card"><div class="cwn-t cwn-none">Nothing scheduled</div></div>';
+    return '<div class="cwn-card">' + tag + '<div class="cwn-t">' + ctx.esc(ev.title) + '</div><div class="cwn-s">' +
       ctx.esc(when(ev, ctx)) + (ev.place ? ' · ' + ctx.esc(ev.place) : '') + '</div></div>';
   }
 
@@ -94,9 +95,16 @@
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
           var n = Math.max(1, Math.min(12, +w.count || 5));
-          var list = cur.map(function (e) { return ['On now', e]; }).concat(next.map(function (e, i) { return [i ? 'Then' : 'Next', e]; })).slice(0, n);
-          var html = list.length ? list.map(function (x) { return card(x[0], x[1], ctx); }).join('') : card('Next', null, ctx);
-          if (list.length < n) html += ong.slice(0, n - list.length).map(function (o) { return '<div class="cwn-card"><div class="cwn-l">Ongoing</div><div class="cwn-t">' + ctx.esc(o.title) + '</div><div class="cwn-s">until ' + ctx.esc(untilText(o.until)) + '</div></div>'; }).join('');
+          var list = cur.concat(next).slice(0, n);
+          var todayKey = ymd(t, tz);
+          var isToday = function (e) { return e.start <= t || ymd(e.start, tz) === todayKey; };
+          var today = list.filter(isToday), soon = list.filter(function (e) { return !isToday(e); });
+          var ongList = list.length < n ? ong.slice(0, n - list.length) : [];
+          var html = '';
+          if (today.length) html += '<div class="cwn-h">Today</div>' + today.map(function (e) { return card(e.start <= t ? 'On now' : '', e, ctx); }).join('');
+          if (soon.length) html += '<div class="cwn-h">Soon</div>' + soon.map(function (e) { return card('', e, ctx); }).join('');
+          if (ongList.length) html += '<div class="cwn-h">Ongoing</div>' + ongList.map(function (o) { return '<div class="cwn-card"><div class="cwn-t">' + ctx.esc(o.title) + '</div><div class="cwn-s">until ' + ctx.esc(untilText(o.until)) + '</div></div>'; }).join('');
+          if (!html) html = '<div class="cwn-h">Today</div>' + card('', null, ctx);
           var d = ctx.data('cwEvents');
           if (w.site !== false && d && d.error) html += '<div class="cwn-s cwn-none">Website events unavailable: ' + ctx.esc(d.error) + '</div>';
           return '<div class="cwn" data-fs="' + (+w.size || 48) + '" style="font-size:calc(var(--k) * ' + (+w.size || 48) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + html + '</div>';
@@ -106,6 +114,6 @@
     templates: {
       cwNowNext: { name: 'CW now and next', make: function (W) { return [W('cwNowNext', 2, 4, 44, 19)]; } }
     },
-    css: '.cwn{display:flex;flex-direction:column;justify-content:center;gap:.4em;height:100%;overflow:hidden}.cwn-card{background:rgba(255,255,255,.08);border-radius:.4em;padding:.5em .8em}.cwn-l{font-size:.5em;letter-spacing:.15em;text-transform:uppercase;opacity:.7;font-weight:700}.cwn-t{font-weight:800;line-height:1.1}.cwn-s{font-size:.6em;opacity:.85}.cwn-none{opacity:.5}'
+    css: '.cwn{display:flex;flex-direction:column;justify-content:center;gap:.4em;height:100%;overflow:hidden}.cwn-card{background:rgba(255,255,255,.08);border-radius:.4em;padding:.5em .8em}.cwn-h{font-size:.55em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.9;margin-top:.3em}.cwn-l{font-size:.5em;letter-spacing:.15em;text-transform:uppercase;opacity:.7;font-weight:700}.cwn-t{font-weight:800;line-height:1.1}.cwn-s{font-size:.6em;opacity:.85}.cwn-none{opacity:.5}'
   });
 })();
