@@ -85,18 +85,21 @@
       cwNowNext: {
         label: 'CW now and next',
         uses: ['cwEvents'],
-        defaults: { w: 44, h: 16, size: 40, count: 5, site: true, ongoing: true, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
+        defaults: { w: 44, h: 16, size: 40, count: 5, site: true, today: true, ongoing: true, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
         fields: [
           ['events', 'Events (date time-time | title | place)', 'area'],
           ['site', 'Include events from the Carriageworks website', 'chk'],
+          ['today', 'Show today\'s events (turn off for an upcoming-events page)', 'chk'],
           ['ongoing', 'Show ongoing exhibitions after the timed events', 'chk'],
-          ['count', 'How many to show (on now + coming up)', 'num'],
+          ['count', 'How many to show', 'num'],
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
         render(w, ctx, page) {
           var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz), ong = [];
           if (w.site !== false) { var site = fromSite(ctx.data('cwEvents'), tz, w.ongoing !== false); evs = evs.concat(site.timed).sort(function (a, b) { return a.start - b.start; }); ong = site.ongoing; }
+          var showToday = w.today !== false, todayKey0 = ymd(t, tz);
+          if (!showToday) evs = evs.filter(function (e) { return ymd(e.start, tz) !== todayKey0 && e.start > t; });
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
           var n = Math.max(1, Math.min(12, +w.count || 5));
@@ -106,10 +109,20 @@
           var today = list.filter(isToday), soon = list.filter(function (e) { return !isToday(e); });
           var ongList = list.length < n ? ong.slice(0, n - list.length) : [];
           var html = '';
-          if (today.length) html += '<div class="cwn-h">Today</div>' + today.map(function (e) { return card(e.start <= t ? 'On now' : '', e, ctx); }).join('');
-          if (soon.length) html += '<div class="cwn-h">Soon</div>' + soon.map(function (e) { return card('', e, ctx); }).join('');
+          if (showToday) {
+            if (today.length) html += '<div class="cwn-h">Today</div>' + today.map(function (e) { return card(e.start <= t ? 'On now' : '', e, ctx); }).join('');
+            if (soon.length) html += '<div class="cwn-h">Soon</div>' + soon.map(function (e) { return card('', e, ctx); }).join('');
+          } else {
+            // upcoming page: one heading per day
+            var last = '';
+            list.forEach(function (e) {
+              var k = ymd(e.start, tz);
+              if (k !== last) { last = k; html += '<div class="cwn-h">' + ctx.esc(ctx.fmtDate(new Date(e.start), 'weekday') + ' ' + untilText(k)) + '</div>'; }
+              html += card('', e, ctx);
+            });
+          }
           if (ongList.length) html += '<div class="cwn-h">Ongoing</div>' + ongList.map(function (o) { return '<div class="cwn-card"><div class="cwn-t">' + ctx.esc(o.title) + '</div><div class="cwn-s">until ' + ctx.esc(untilText(o.until)) + '</div></div>'; }).join('');
-          if (!html) html = '<div class="cwn-h">Today</div>' + card('', null, ctx);
+          if (!html) html = '<div class="cwn-h">' + (showToday ? 'Today' : 'Coming up') + '</div>' + card('', null, ctx);
           var d = ctx.data('cwEvents');
           if (w.site !== false && d && d.error) html += '<div class="cwn-s cwn-none">Website events unavailable: ' + ctx.esc(d.error) + '</div>';
           return '<div class="cwn" data-fs="' + (+w.size || 48) + '" style="font-size:calc(var(--k) * ' + (+w.size || 48) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + html + '</div>';
