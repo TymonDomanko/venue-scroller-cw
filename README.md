@@ -1,0 +1,25 @@
+# Venue Scroller: Carriageworks add-ons
+
+Add-ons for [Venue Scroller](https://github.com/TymonDomanko/venue-scroller) that are specific to Carriageworks. Each add-on is one plain JavaScript file in `addons/` that calls `VenueScroller.addon({...})`. There is no build step.
+
+## Load an add-on
+
+1. Open the screen maker (`editor.html`) and go to **Add-ons**.
+2. Paste the add-on's URL and press **Add**, then **Save**.
+
+URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.js`. The setup stores the URL, not the code, so backups reload add-ons from these URLs. Keep the files in place once a screen uses them.
+
+| Add-on | URL |
+|---|---|
+| Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
+| Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
+| Now and next (hand-edited programme) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
+
+## Write a new add-on
+
+1. Copy `addons/template.js` to `addons/<name>.js`.
+2. Change `id` (unique, never change it later), `name`, and the widget.
+3. Commit and push to `main`. GitHub Pages republishes in about a minute.
+4. Load the new URL in the screen maker.
+
+The full add-on API (widgets, templates, data, placeholders, scaling) is in [ADDONS.md](https://github.com/TymonDomanko/venue-scroller/blob/main/ADDONS.md). Add-on code has full access to the app, so only load add-ons from repos you trust. Don't put secret keys in these files: the repo is public.
