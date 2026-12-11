@@ -5,8 +5,8 @@
 ;(function () {
 /* Carriageworks "Govee sensors" add-on: shows the temperature and humidity from your Govee thermometers.
    Load: https://tymondomanko.github.io/venue-scroller-cw/addons/govee.js   (or all.js, which has everything)
-   Readings come from the shared data worker's /govee/sensors route. The Govee API key lives in the worker
-   (GOVEE_API_KEY secret), never in this file or in a screen's setup.
+   Readings come from the shared data worker's /govee/sensors route. Enter the Govee API key in the widget settings
+   (it's stored in this browser's setup and backups, not in this file), or leave it blank to use the worker's GOVEE_API_KEY secret.
    Tick "Use sample readings" to lay out a screen before the worker has the key. */
 (function () {
   var SAMPLE = { sample: true, updated: new Date().toISOString(), sensors: [
@@ -25,8 +25,22 @@
     });
     return map;
   }
+  // readings fetched with a key typed into a widget: one cache per key, refreshed every 2 minutes
+  var own = {};
+  function load(w, ctx, done) {
+    var key = String(w.apiKey || '').trim(), base = (ctx.proxy || '').replace(/\/+$/, '');
+    if (!key || w.sample) return;
+    var c = own[key] || (own[key] = { at: 0, busy: false, data: null });
+    if (c.busy || Date.now() - c.at < 12e4) return;
+    c.busy = true; c.at = Date.now();
+    (base ? fetch(base + '/govee/sensors', { headers: { 'X-Govee-Key': key } }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return r.ok ? j : { error: j.error || 'HTTP ' + r.status }; });
+    }) : Promise.resolve({ error: 'No data worker set' })).catch(function (e) { return { error: String(e.message || e) }; })
+      .then(function (d) { c.data = d; c.busy = false; done(); });
+  }
   function pick(w, ctx) {
-    var d = w.sample ? SAMPLE : ctx.data('goveeSensors');
+    var key = String(w.apiKey || '').trim();
+    var d = w.sample ? SAMPLE : key ? (own[key] || {}).data : ctx.data('goveeSensors');
     if (!d) return { wait: true };
     if (d.error) return { error: d.error };
     var map = labels(w.names), lo = +w.low, hi = +w.high, f = w.unit === '°F';
@@ -52,6 +66,12 @@
     }).join('');
   }
 
+  function refresh(el, w, ctx) {
+    var box = el.querySelector('.cwg');
+    if (!box) return;
+    load(w, ctx, function () { var h = body(w, ctx); if (box._html !== h) { box._html = h; box.innerHTML = h; } });
+  }
+
   VenueScroller.addon({
     id: 'cw-govee',
     name: 'CW Govee sensors',
@@ -71,8 +91,9 @@
       cwGovee: {
         label: 'CW Govee sensors',
         uses: ['goveeSensors'],
-        defaults: { w: 44, h: 16, size: 36, unit: '°C', humidity: true, low: 18, high: 25, names: '', sample: false, color: '' },
+        defaults: { w: 44, h: 16, size: 36, apiKey: '', unit: '°C', humidity: true, low: 18, high: 25, names: '', sample: false, color: '' },
         fields: [
+          ['apiKey', 'Govee API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'text'],
           ['unit', 'Temperature unit', 'sel', ['°C', '°F']],
           ['humidity', 'Show humidity', 'chk'],
           ['low', 'Blue below this temperature (°C)', 'num'],
@@ -82,6 +103,9 @@
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
+        mount(el, w, ctx) { refresh(el, w, ctx); },
+        // widgets with their own key fetch for themselves; update the tiles when new readings arrive
+        tick(el, w, ctx) { refresh(el, w, ctx); },
         render(w, ctx, page) {
           return '<div class="cwg" style="font-size:calc(var(--k) * ' + (+w.size || 36) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + body(w, ctx) + '</div>';
         }
