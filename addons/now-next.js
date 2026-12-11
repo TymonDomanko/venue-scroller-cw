@@ -85,7 +85,7 @@
       cwNowNext: {
         label: 'CW now and next',
         uses: ['cwEvents'],
-        defaults: { w: 44, h: 16, size: 40, count: 5, site: true, today: true, ongoing: true, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
+        defaults: { w: 44, h: 16, size: 40, count: 5, site: true, today: false, ongoing: true, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
         fields: [
           ['events', 'Events (date time-time | title | place)', 'area'],
           ['site', 'Include events from the Carriageworks website', 'chk'],
@@ -98,7 +98,7 @@
         render(w, ctx, page) {
           var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz), ong = [];
           if (w.site !== false) { var site = fromSite(ctx.data('cwEvents'), tz, w.ongoing !== false); evs = evs.concat(site.timed).sort(function (a, b) { return a.start - b.start; }); ong = site.ongoing; }
-          var showToday = w.today !== false, todayKey0 = ymd(t, tz);
+          var showToday = w.today === true, todayKey0 = ymd(t, tz);
           if (!showToday) evs = evs.filter(function (e) { return ymd(e.start, tz) !== todayKey0 && e.start > t; });
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
