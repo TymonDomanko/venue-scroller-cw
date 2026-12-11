@@ -12,13 +12,12 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 | Add-on | URL |
 |---|---|
 | **All Carriageworks add-ons in one** (recommended) | `https://tymondomanko.github.io/venue-scroller-cw/addons/all.js` |
-| Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
 | Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
 | Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
 
 ## Write a new add-on
 
-1. Copy `addons/template.js` to `addons/<name>.js`.
+1. Copy `_template/example-addon.js` (a starter that isn't published) to `addons/<name>.js`.
 2. Change `id` (unique, never change it later), `name`, and the widget.
 3. Commit and push to `main`. GitHub Pages republishes in about a minute.
 4. Load the new URL in the screen maker.
@@ -31,4 +30,4 @@ The full add-on API (widgets, templates, data, placeholders, scaling) is in [ADD
 
 ## One link for everything
 
-`addons/all.js` bundles every add-on in `addons/` (except `template.js`) into one file, so a screen needs only that URL. Don't also add the individual files, or the widgets register twice. It's rebuilt automatically by the *Build all.js* GitHub Action whenever an add-on changes on `main`. To rebuild by hand: `node scripts/build-all.js`.
+`addons/all.js` bundles every add-on in `addons/` into one file, so a screen needs only that URL. Don't also add the individual files, or the widgets register twice. It's rebuilt automatically by the *Build all.js* GitHub Action whenever an add-on changes on `main`. To rebuild by hand: `node scripts/build-all.js`.
