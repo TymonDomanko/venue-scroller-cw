@@ -106,11 +106,12 @@
       cwLastEntry: {
         label: 'CW last entry countdown',
         uses: ['cwEvents'],   // data comes from the now-next add-on's /cw/events fetch
-        defaults: { w: 44, h: 12, size: 40, mode: MODES[0], ahead: 120, takeover: 0, count: 3, site: true, only: '', extra: '', empty: 'Nothing starting or closing soon', color: '' },
+        defaults: { w: 44, h: 12, size: 40, mode: MODES[0], ahead: 120, takeover: 0, takeStyle: 'Full screen', count: 3, site: true, only: '', extra: '', empty: 'Nothing starting or closing soon', color: '' },
         fields: [
           ['mode', 'Show', 'sel', MODES],
           ['ahead', 'Count down for items up to this many minutes ahead', 'num'],
           ['takeover', 'Take over the screen when this many minutes are left (0 = off)', 'num'],
+          ['takeStyle', 'During the take-over show it as', 'sel', ['Full screen', 'Picture-in-picture', 'Ticker']],
           ['count', 'How many to show (up to 8)', 'num'],
           ['only', 'Only these titles (words separated by commas, blank = all)', 'text'],
           ['site', 'Include events from the Carriageworks website', 'chk'],
@@ -123,6 +124,13 @@
         takeover(w, ctx) {
           var m = +w.takeover;
           return m > 0 && upcoming(Object.assign({}, w, { ahead: m, count: 8 }), ctx).length > 0;
+        },
+        // one line of text for the ticker style
+        brief(w, ctx) {
+          var t = Date.now(), m = +w.takeover || +w.ahead || 120;
+          return upcoming(Object.assign({}, w, { ahead: m, count: 8 }), ctx).map(function (i) {
+            return i.title + (i.kind === 'last' ? ' last entry in ' : ' starts in ') + span(i.at - t);
+          }).join('   ·   ');
         },
         // keep the countdown live: rebuild the list each second, but only touch the page when the text changed
         tick(el, w, ctx) {
