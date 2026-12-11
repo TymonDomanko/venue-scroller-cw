@@ -1,0 +1,23 @@
+name: Build all.js
+# Keeps addons/all.js (every add-on in one file) in step with the add-ons in addons/.
+on:
+  push:
+    branches: [main]
+    paths: ['addons/**', '!addons/all.js', 'scripts/build-all.js']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/build-all.js
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain addons/all.js)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add addons/all.js
+            git commit -m "Rebuild addons/all.js [skip ci]"
+            git push
+          fi
