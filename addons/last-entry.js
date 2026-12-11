@@ -8,16 +8,19 @@
    Times are in the venue's time zone. */
 (function () {
   var DAY = 864e5;
+  // Intl formatters are slow to build and these helpers run for every event (the take-over check runs 5 times a second), so keep one per time zone
+  var fmts = {};
+  function fmt(kind, tz, opts, loc) { var k = kind + '|' + (tz || ''); return fmts[k] || (fmts[k] = new Intl.DateTimeFormat(loc, opts)); }
   var MODES = ['Starts and last entries', 'Last entries only', 'Starts only'];
 
   // epoch ms for a wall-clock time in a time zone
   function wall(d, h, mi, tz) {
     var guess = Date.UTC(d[0], d[1] - 1, d[2], h, mi);
-    var f = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'Australia/Sydney', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess)), o = {};
+    var f = fmt('wall', tz, { timeZone: tz || 'Australia/Sydney', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }, 'en-US').formatToParts(new Date(guess)), o = {};
     f.forEach(function (x) { o[x.type] = x.value; });
     return guess - (Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute) - guess);
   }
-  function ymd(ms, tz) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Australia/Sydney' }).format(new Date(ms)); }
+  function ymd(ms, tz) { return fmt('ymd', tz, { timeZone: tz || 'Australia/Sydney' }, 'en-CA').format(new Date(ms)); }
   function hm(t) { var p = String(t).split(':'); return [+p[0], +p[1] || 0]; }
   function dparts(s) { var p = s.split('-'); return [+p[0], +p[1], +p[2]]; }
   function clock(ms, tz) {
