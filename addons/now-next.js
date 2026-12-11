@@ -37,9 +37,10 @@
     widgets: {
       cwNowNext: {
         label: 'CW now and next',
-        defaults: { w: 44, h: 16, size: 48, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
+        defaults: { w: 44, h: 16, size: 40, count: 5, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
         fields: [
           ['events', 'Events (date time-time | title | place)', 'area'],
+          ['count', 'How many to show (on now + coming up)', 'num'],
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
@@ -47,10 +48,9 @@
           var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz);
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
-          var first = cur[0], second = first ? next[0] : next[0], third = first ? null : next[1];
-          var html = first
-            ? card('On now', first, ctx) + card('Next', second, ctx)
-            : card('Next', second, ctx) + card('Then', third, ctx);
+          var n = Math.max(1, Math.min(12, +w.count || 5));
+          var list = cur.map(function (e) { return ['On now', e]; }).concat(next.map(function (e, i) { return [i ? 'Then' : 'Next', e]; })).slice(0, n);
+          var html = list.length ? list.map(function (x) { return card(x[0], x[1], ctx); }).join('') : card('Next', null, ctx);
           return '<div class="cwn" data-fs="' + (+w.size || 48) + '" style="font-size:calc(var(--k) * ' + (+w.size || 48) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + html + '</div>';
         }
       }
@@ -58,6 +58,6 @@
     templates: {
       cwNowNext: { name: 'CW now and next', make: function (W) { return [W('cwNowNext', 2, 4, 44, 19)]; } }
     },
-    css: '.cwn{display:flex;flex-direction:column;justify-content:center;gap:.6em;height:100%}.cwn-card{background:rgba(255,255,255,.08);border-radius:.4em;padding:.5em .8em}.cwn-l{font-size:.5em;letter-spacing:.15em;text-transform:uppercase;opacity:.7;font-weight:700}.cwn-t{font-weight:800;line-height:1.1}.cwn-s{font-size:.6em;opacity:.85}.cwn-none{opacity:.5}'
+    css: '.cwn{display:flex;flex-direction:column;justify-content:center;gap:.4em;height:100%;overflow:hidden}.cwn-card{background:rgba(255,255,255,.08);border-radius:.4em;padding:.5em .8em}.cwn-l{font-size:.5em;letter-spacing:.15em;text-transform:uppercase;opacity:.7;font-weight:700}.cwn-t{font-weight:800;line-height:1.1}.cwn-s{font-size:.6em;opacity:.85}.cwn-none{opacity:.5}'
   });
 })();
