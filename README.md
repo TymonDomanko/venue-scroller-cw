@@ -12,6 +12,8 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 | Add-on | URL |
 |---|---|
 | Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
+| Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
+| Now and next (hand-edited programme) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
 
 ## Write a new add-on
 
