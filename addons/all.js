@@ -167,7 +167,7 @@
     var tz = ctx.venue && ctx.venue.tz, t = Date.now(), mode = w.mode || MODES[0];
     var all = parseExtra(w.extra, tz);
     if (w.site !== false) all = all.concat(fromSite(ctx.data('cwEvents'), tz));
-    var ahead = Math.max(5, +w.ahead || 120) * 6e4, only = String(w.only || '').toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var ahead = Math.max(1, +w.ahead || 120) * 6e4, only = String(w.only || '').toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var seen = {};
     return all.filter(function (i) {
       if (mode === MODES[1] && i.kind !== 'last') return false;
@@ -202,10 +202,11 @@
       cwLastEntry: {
         label: 'CW last entry countdown',
         uses: ['cwEvents'],   // data comes from the now-next add-on's /cw/events fetch
-        defaults: { w: 44, h: 12, size: 40, mode: MODES[0], ahead: 120, count: 3, site: true, only: '', extra: '', empty: 'Nothing starting or closing soon', color: '' },
+        defaults: { w: 44, h: 12, size: 40, mode: MODES[0], ahead: 120, takeover: 0, count: 3, site: true, only: '', extra: '', empty: 'Nothing starting or closing soon', color: '' },
         fields: [
           ['mode', 'Show', 'sel', MODES],
           ['ahead', 'Count down for items up to this many minutes ahead', 'num'],
+          ['takeover', 'Take over the screen when this many minutes are left (0 = off)', 'num'],
           ['count', 'How many to show (up to 8)', 'num'],
           ['only', 'Only these titles (words separated by commas, blank = all)', 'text'],
           ['site', 'Include events from the Carriageworks website', 'chk'],
@@ -214,6 +215,11 @@
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
+        // hold this page on screen once any item is within `takeover` minutes of its time
+        takeover(w, ctx) {
+          var m = +w.takeover;
+          return m > 0 && upcoming(Object.assign({}, w, { ahead: m, count: 8 }), ctx).length > 0;
+        },
         // keep the countdown live: rebuild the list each second, but only touch the page when the text changed
         tick(el, w, ctx) {
           var box = el.querySelector('.cwle-body');
