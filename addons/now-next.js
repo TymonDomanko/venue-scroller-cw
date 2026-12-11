@@ -5,6 +5,9 @@
    e.g.   2026-12-12 08:00-13:00 | Farmers Market | Public Space
    Times are in the venue's time zone. Events with no end time are treated as 2 hours long. */
 (function () {
+  // Intl formatters are slow to build and these helpers run for every event (the take-over check runs 5 times a second), so keep one per time zone
+  var fmts = {};
+  function fmt(kind, tz, opts, loc) { var k = kind + '|' + (tz || ''); return fmts[k] || (fmts[k] = new Intl.DateTimeFormat(loc, opts)); }
   function parse(text, tz) {
     return String(text || '').split('\n').map(function (l) {
       var p = l.split('|').map(function (s) { return s.trim(); });
@@ -19,7 +22,7 @@
   // epoch ms for a wall-clock time in a time zone
   function wall(d, h, mi, tz) {
     var guess = Date.UTC(d[0], d[1] - 1, d[2], h, mi);
-    var f = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'Australia/Sydney', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess)), o = {};
+    var f = fmt('wall', tz, { timeZone: tz || 'Australia/Sydney', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }, 'en-US').formatToParts(new Date(guess)), o = {};
     f.forEach(function (x) { o[x.type] = x.value; });
     var seen = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute);
     return guess - (seen - guess);
@@ -55,15 +58,14 @@
     el._anim.currentTime = (Date.now() - started[w.id]) % dur;
   }
 
-  function ymd(ms, tz) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Australia/Sydney' }).format(new Date(ms)); }
+  function ymd(ms, tz) { return fmt('ymd', tz, { timeZone: tz || 'Australia/Sydney' }, 'en-CA').format(new Date(ms)); }
   function hm(t) { var p = String(t).split(':'); return [+p[0], +p[1] || 0]; }
   function dparts(s) { var p = s.split('-'); return [+p[0], +p[1], +p[2]]; }
   // Carriageworks website events (from the data worker's /cw/events) -> {start,end,title,place} + ongoing items
   function fromSite(data, tz, showOngoing) {
-    var out = [], ongoing = [], today = ymd(Date.now(), tz);
+    var out = [], ongoing = [], today = ymd(Date.now(), tz), days = [];
+    for (var i = 0; i < 14; i++) days.push(ymd(Date.now() + i * DAY, tz));
     ((data && data.events) || []).forEach(function (e) {
-      var days = [];
-      for (var i = 0; i < 14; i++) days.push(ymd(Date.now() + i * DAY, tz));
       function add(date, times, note) {
         times.forEach(function (t) {
           var a = hm(t.start), rt = +e.runtime || 120, b = t.end ? hm(t.end) : [a[0], a[1] + rt], d = dparts(date);
@@ -74,9 +76,9 @@
         if (h.closed || h.date < today || !h.start) return;
         add(h.date, [{ start: h.start, end: h.end }], h.lastEntry ? 'last entry ' + clockText(h.lastEntry) : '');
       });
-      else if (e.sessions && e.sessions.length) e.sessions.forEach(function (s) { if (s.date >= today && s.times.length) add(s.date, s.times.map(function (t) { return t; })); });
+      else if (e.sessions && e.sessions.length) e.sessions.forEach(function (s) { if (s.date >= today && s.times.length) add(s.date, s.times); });
       else if (e.weekly !== undefined && e.times && e.times.length) days.forEach(function (day) { if (new Date(day + 'T00:00:00Z').getUTCDay() === e.weekly) add(day, e.times); });
-      else if (showOngoing && !(e.hours && e.hours.length) && e.start && e.start <= today && e.end >= today) ongoing.push({ title: e.title, until: e.end });
+      else if (showOngoing && e.start && e.start <= today && e.end >= today) ongoing.push({ title: e.title, until: e.end });
     });
     return { timed: out, ongoing: ongoing };
   }
@@ -104,7 +106,7 @@
       cwNowNext: {
         label: 'CW now and next',
         uses: ['cwEvents'],
-        defaults: { w: 44, h: 16, size: 40, count: 12, site: true, today: false, ongoing: true, scroll: true, speed: 3, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
+        defaults: { w: 44, h: 16, size: 40, count: 12, site: true, today: false, ongoing: true, scroll: true, speed: 3, events: '', color: '' },
         fields: [
           ['events', 'Events (date time-time | title | place)', 'area'],
           ['site', 'Include events from the Carriageworks website', 'chk'],
@@ -126,13 +128,12 @@
         render(w, ctx, page) {
           var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz), ong = [];
           if (w.site !== false) { var site = fromSite(ctx.data('cwEvents'), tz, w.ongoing !== false); evs = evs.concat(site.timed).sort(function (a, b) { return a.start - b.start; }); ong = site.ongoing; }
-          var showToday = w.today === true, todayKey0 = ymd(t, tz);
-          if (!showToday) evs = evs.filter(function (e) { return ymd(e.start, tz) !== todayKey0 && e.start > t; });
+          var showToday = w.today === true, todayKey = ymd(t, tz);
+          if (!showToday) evs = evs.filter(function (e) { return ymd(e.start, tz) !== todayKey && e.start > t; });
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
           var n = Math.max(1, Math.min(30, +w.count || 12));
           var list = cur.concat(next).slice(0, n);
-          var todayKey = ymd(t, tz);
           var isToday = function (e) { return e.start <= t || ymd(e.start, tz) === todayKey; };
           var today = list.filter(isToday), soon = list.filter(function (e) { return !isToday(e); });
           var ongList = list.length < n ? ong.slice(0, n - list.length) : [];

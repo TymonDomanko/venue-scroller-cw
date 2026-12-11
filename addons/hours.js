@@ -38,6 +38,7 @@
     widgets: {
       cwHours: {
         label: 'CW opening hours',
+        uses: ['cwEvents'],   // data comes from the now-next add-on's /cw/events fetch
         defaults: { w: 40, h: 14, size: 44, showCafe: true, showBox: true, showMarket: true, showEvents: true, color: '' },
         fields: [
           ['showCafe', 'Show Loco + Co cafe', 'chk'],
@@ -70,9 +71,8 @@
             }).join('');
             if (evRows) evRows = '<div class="cwh-sub">Events today</div>' + evRows;
           }
-          rows = (rows ? '<div class="cwh-list">' + rows : '<div class="cwh-list">') + evRows + '</div>';
-          var late = '';
-          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + hero + rows + late + '</div>';
+          rows = '<div class="cwh-list">' + rows + evRows + '</div>';
+          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + hero + rows + '</div>';
         }
       }
     },
@@ -83,7 +83,7 @@
       '.cwh-hero{border-radius:.5em;padding:.5em .8em;display:flex;flex-direction:column;gap:.15em;border-left:.18em solid}.cwh-hero.on{background:rgba(61,220,132,.16);border-color:#3ddc84}.cwh-hero.off{background:rgba(255,107,107,.16);border-color:#ff6b6b}' +
       '.cwh-pill{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.9}.cwh-big{font-size:1.3em;font-weight:800;line-height:1.05}' +
       '.cwh-list{display:flex;flex-direction:column}.cwh-row{display:flex;align-items:center;gap:.55em;padding:.35em .2em;border-top:1px solid rgba(128,128,128,.3);font-size:.7em}.cwh-row:first-child{border-top:0}' +
-      '.cwh-name{flex:1;font-weight:700}.cwh-hrs{opacity:.9;font-variant-numeric:tabular-nums}.cwh-sub{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.8;margin-top:.7em}.cwh-dot.ev{background:#ffcf3d}.cwh-note{font-size:.55em;opacity:.85;font-weight:600;padding:0 .2em}' +
+      '.cwh-name{flex:1;font-weight:700}.cwh-hrs{opacity:.9;font-variant-numeric:tabular-nums}.cwh-sub{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.8;margin-top:.7em}.cwh-dot.ev{background:#ffcf3d}' +
       '.cwh-dot{width:.5em;height:.5em;border-radius:50%;flex:none}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
   });
 })();

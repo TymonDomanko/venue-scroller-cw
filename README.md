@@ -1,6 +1,6 @@
 # Venue Scroller: CW add-ons
 
-Add-ons for [Venue Scroller](https://github.com/TymonDomanko/venue-scroller) that are specific to Carriageworks. Each add-on is one plain JavaScript file in `addons/` that calls `VenueScroller.addon({...})`. There is no build step.
+Add-ons for [Venue Scroller](https://github.com/TymonDomanko/venue-scroller) that are specific to Carriageworks. Each add-on is one plain JavaScript file in `addons/` that calls `VenueScroller.addon({...})`. There is no build step for the add-ons themselves (only the combined `all.js`, see below).
 
 ## Load an add-on
 
