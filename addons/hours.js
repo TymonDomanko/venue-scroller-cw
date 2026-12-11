@@ -38,11 +38,12 @@
     widgets: {
       cwHours: {
         label: 'CW opening hours',
-        defaults: { w: 40, h: 14, size: 44, showCafe: true, showBox: true, showMarket: true, color: '' },
+        defaults: { w: 40, h: 14, size: 44, showCafe: true, showBox: true, showMarket: true, showEvents: true, color: '' },
         fields: [
           ['showCafe', 'Show Loco + Co cafe', 'chk'],
           ['showBox', 'Show box office', 'chk'],
           ['showMarket', 'Show Farmers Market (Saturdays)', 'chk'],
+          ['showEvents', 'Show today\'s events (needs the now-next add-on)', 'chk'],
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
@@ -51,21 +52,26 @@
           if (w.showCafe) keys.push('cafe');
           if (w.showBox) keys.push('box');
           if (w.showMarket && n.day === 6) keys.push('market');
-          var main = status(HOURS.venue, n), tdy = HOURS.venue[n.day];
-          var hero = '<div class="cwh-hero ' + (main.open ? 'on' : 'off') + '"><div class="cwh-pill">' + (main.open ? 'Open now' : 'Closed') + '</div><div class="cwh-big">' + ctx.esc(main.text) + '</div></div>';
+          var main = status(HOURS.venue, n), tdy = HOURS.venue[n.day], tz = ctx.venue && ctx.venue.tz;
+          var hero = '<div class="cwh-hero ' + (main.open ? 'on' : 'off') + '"><div class="cwh-pill">' + (main.open ? 'Open now' : 'Closed now') + ' · Carriageworks</div><div class="cwh-big">' +
+            ctx.esc(tdy ? clock(tdy[0]) + ' – ' + clock(tdy[1]) : 'Closed today') + '</div></div>';
           var rows = keys.slice(1).map(function (k) {
             var s = status(HOURS[k], n), t = HOURS[k][n.day];
             return '<div class="cwh-row"><span class="cwh-dot ' + (s.open ? 'on' : 'off') + '"></span><span class="cwh-name">' + ctx.esc(NAMES[k]) + '</span><span class="cwh-hrs">' +
               ctx.esc(t ? clock(t[0]) + ' – ' + clock(t[1]) : 'Closed today') + '</span></div>';
           }).join('');
-          rows = rows ? '<div class="cwh-list">' + rows + '</div>' : '';
-          // event nights: list tonight's sessions that start at or after closing time (needs the now-next add-on loaded)
-          var late = '';
-          if (window.CWEvents && ctx.data('cwEvents')) {
-            var tz = ctx.venue && ctx.venue.tz, ev = window.CWEvents.fromSite(ctx.data('cwEvents'), tz, false).timed, t0 = Date.now(), today = window.CWEvents.ymd(t0, tz);
-            var tonight = ev.filter(function (e) { return window.CWEvents.ymd(e.start, tz) === today && e.end > t0; }).sort(function (a, b) { return a.start - b.start; });
-            if (tonight.length) late = '<div class="cwh-note">Tonight: ' + tonight.slice(0, 3).map(function (e) { return ctx.esc(e.title) + ' ' + ctx.esc(ctx.fmtTime(new Date(e.start))); }).join(' · ') + '</div>';
+          // today's events (from the now-next add-on's website feed), with start and end times
+          var evRows = '';
+          if (w.showEvents !== false && window.CWEvents && ctx.data('cwEvents')) {
+            var ev = window.CWEvents.fromSite(ctx.data('cwEvents'), tz, false).timed, t0 = Date.now(), today = window.CWEvents.ymd(t0, tz);
+            evRows = ev.filter(function (e) { return window.CWEvents.ymd(e.start, tz) === today; }).sort(function (a, b) { return a.start - b.start; }).slice(0, 6).map(function (e) {
+              return '<div class="cwh-row ev"><span class="cwh-dot ev"></span><span class="cwh-name">' + ctx.esc(e.title) + '</span><span class="cwh-hrs">' +
+                ctx.esc(ctx.fmtTime(new Date(e.start)) + ' – ' + ctx.fmtTime(new Date(e.end))) + '</span></div>';
+            }).join('');
+            if (evRows) evRows = '<div class="cwh-sub">Events today</div>' + evRows;
           }
+          rows = (rows ? '<div class="cwh-list">' + rows : '<div class="cwh-list">') + evRows + '</div>';
+          var late = '';
           return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + hero + rows + late + '</div>';
         }
       }
@@ -77,7 +83,7 @@
       '.cwh-hero{border-radius:.5em;padding:.5em .8em;display:flex;flex-direction:column;gap:.15em;border-left:.18em solid}.cwh-hero.on{background:rgba(61,220,132,.16);border-color:#3ddc84}.cwh-hero.off{background:rgba(255,107,107,.16);border-color:#ff6b6b}' +
       '.cwh-pill{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.9}.cwh-big{font-size:1.3em;font-weight:800;line-height:1.05}' +
       '.cwh-list{display:flex;flex-direction:column}.cwh-row{display:flex;align-items:center;gap:.55em;padding:.35em .2em;border-top:1px solid rgba(128,128,128,.3);font-size:.7em}.cwh-row:first-child{border-top:0}' +
-      '.cwh-name{flex:1;font-weight:700}.cwh-hrs{opacity:.9;font-variant-numeric:tabular-nums}.cwh-note{font-size:.55em;opacity:.85;font-weight:600;padding:0 .2em}' +
+      '.cwh-name{flex:1;font-weight:700}.cwh-hrs{opacity:.9;font-variant-numeric:tabular-nums}.cwh-sub{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;font-weight:800;opacity:.8;margin-top:.7em}.cwh-dot.ev{background:#ffcf3d}.cwh-note{font-size:.55em;opacity:.85;font-weight:600;padding:0 .2em}' +
       '.cwh-dot{width:.5em;height:.5em;border-radius:50%;flex:none}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
   });
 })();
