@@ -15,6 +15,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 | Template ("CW notice" widget) | `https://tymondomanko.github.io/venue-scroller-cw/addons/template.js` |
 | Opening hours (open/closed now: venue, cafe, box office, Saturday market) | `https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js` |
 | Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
+| Crew on shows (backstage only: BOH staff rostered per show, from Deputy via the data worker) | `https://tymondomanko.github.io/venue-scroller-cw/addons/crew.js` |
 
 ## Write a new add-on
 
@@ -32,3 +33,7 @@ The full add-on API (widgets, templates, data, placeholders, scaling) is in [ADD
 ## One link for everything
 
 `addons/all.js` bundles every add-on in `addons/` (except `template.js`) into one file, so a screen needs only that URL. Don't also add the individual files, or the widgets register twice. It's rebuilt automatically by the *Build all.js* GitHub Action whenever an add-on changes on `main`. To rebuild by hand: `node scripts/build-all.js`.
+
+## Crew on shows (backstage only)
+
+`crew.js` reads `<data worker>/cw/crew` (venue-scroller PR 11), which asks Deputy for today's published shifts. The Deputy token never leaves the worker. Names arrive as a first name plus just enough last-name letters to be unique that day. **It shows staff names, so use it only on backstage screens.** Shifts are grouped by the first part of the Deputy area name (`Customer - task - Location`), then by task. If the worker has a `CREW_KEY`, enter it in the widget settings.
