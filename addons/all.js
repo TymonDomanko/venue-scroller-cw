@@ -93,7 +93,7 @@
         uses: ['goveeSensors'],
         defaults: { w: 44, h: 16, size: 36, apiKey: '', unit: '°C', humidity: true, low: 18, high: 25, names: '', sample: false, color: '' },
         fields: [
-          ['apiKey', 'Govee API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'text'],
+          ['apiKey', 'Govee API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
           ['unit', 'Temperature unit', 'sel', ['°C', '°F']],
           ['humidity', 'Show humidity', 'chk'],
           ['low', 'Blue below this temperature (°C)', 'num'],
