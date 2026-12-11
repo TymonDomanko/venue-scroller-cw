@@ -66,7 +66,7 @@
             var ev = window.CWEvents.fromSite(ctx.data('cwEvents'), tz, false).timed, t0 = Date.now(), today = window.CWEvents.ymd(t0, tz);
             evRows = ev.filter(function (e) { return window.CWEvents.ymd(e.start, tz) === today; }).sort(function (a, b) { return a.start - b.start; }).slice(0, 6).map(function (e) {
               return '<div class="cwh-row ev"><span class="cwh-dot ev"></span><span class="cwh-name">' + ctx.esc(e.title) + '</span><span class="cwh-hrs">' +
-                ctx.esc(ctx.fmtTime(new Date(e.start)) + ' – ' + ctx.fmtTime(new Date(e.end))) + '</span></div>';
+                ctx.esc(ctx.fmtTime(new Date(e.start)) + ' – ' + ctx.fmtTime(new Date(e.end)) + (e.approx ? ' (approx.)' : '')) + '</span></div>';
             }).join('');
             if (evRows) evRows = '<div class="cwh-sub">Events today</div>' + evRows;
           }

@@ -26,7 +26,7 @@
   }
   function when(ev, ctx) {
     var tz = ctx.venue && ctx.venue.tz, day = ymd(ev.start, tz) === ymd(Date.now(), tz) ? '' : ctx.fmtDate(new Date(ev.start), 'weekday') + ' ';
-    return day + ctx.fmtTime(new Date(ev.start)) + ' – ' + ctx.fmtTime(new Date(ev.end)); }
+    return day + ctx.fmtTime(new Date(ev.start)) + ' – ' + ctx.fmtTime(new Date(ev.end)) + (ev.approx ? ' (approx.)' : ''); }
   function card(label, ev, ctx) {
     var tag = label ? '<div class="cwn-l">' + label + '</div>' : '';
     if (!ev) return '<div class="cwn-card"><div class="cwn-t cwn-none">Nothing scheduled</div></div>';
@@ -47,8 +47,8 @@
       for (var i = 0; i < 14; i++) days.push(ymd(Date.now() + i * DAY, tz));
       function add(date, times, note) {
         times.forEach(function (t) {
-          var a = hm(t.start), b = t.end ? hm(t.end) : [a[0] + 2, a[1]], d = dparts(date);
-          out.push({ start: wall(d, a[0], a[1], tz), end: wall(d, b[0], b[1], tz), title: e.title, place: e.room || '', note: note || '', fromSite: true });
+          var a = hm(t.start), rt = +e.runtime || 120, b = t.end ? hm(t.end) : [a[0], a[1] + rt], d = dparts(date);
+          out.push({ start: wall(d, a[0], a[1], tz), end: wall(d, b[0], b[1], tz), title: e.title, place: e.room || '', note: note || '', approx: !t.end, fromSite: true });
         });
       }
       if (e.hours && e.hours.length) e.hours.forEach(function (h) {
