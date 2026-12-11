@@ -1,6 +1,6 @@
 /* Carriageworks "Opening hours" add-on: shows whether the venue is open right now, using Sydney time.
    Load: https://tymondomanko.github.io/venue-scroller-cw/addons/hours.js
-   Hours come from carriageworks.com.au/visit. Edit the HOURS table below if they change. */
+   Hours come from carriageworks.com.au/visit. If the now-next add-on is also loaded, tonight's events are listed under the hours. Edit the HOURS table below if they change. */
 (function () {
   // [open, close] in 24h "HH:MM", Sunday = 0. Venue's own time zone (ctx.venue.tz) is used for "now".
   var HOURS = {
@@ -55,13 +55,20 @@
             var s = status(HOURS[k], n);
             return '<div class="cwh-row"><span class="cwh-dot ' + (s.open ? 'on' : 'off') + '"></span><b>' + ctx.esc(NAMES[k]) + '</b><span>' + ctx.esc(s.text) + '</span></div>';
           }).join('');
-          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + rows + '</div>';
+          // event nights: list tonight's sessions that start at or after closing time (needs the now-next add-on loaded)
+          var late = '';
+          if (window.CWEvents && ctx.data('cwEvents')) {
+            var tz = ctx.venue && ctx.venue.tz, ev = window.CWEvents.fromSite(ctx.data('cwEvents'), tz, false).timed, t0 = Date.now(), today = window.CWEvents.ymd(t0, tz);
+            var tonight = ev.filter(function (e) { return window.CWEvents.ymd(e.start, tz) === today && e.end > t0; }).sort(function (a, b) { return a.start - b.start; });
+            if (tonight.length) late = '<div class="cwh-note">Tonight: ' + tonight.slice(0, 3).map(function (e) { return ctx.esc(e.title) + ' ' + ctx.esc(ctx.fmtTime(new Date(e.start))); }).join(' · ') + '</div>';
+          }
+          return '<div class="cwh" data-fs="' + (+w.size || 44) + '" style="font-size:calc(var(--k) * ' + (+w.size || 44) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + rows + late + '</div>';
         }
       }
     },
     templates: {
       cwHours: { name: 'CW opening hours', make: function (W) { return [W('cwHours', 4, 4, 40, 19)]; } }
     },
-    css: '.cwh{display:flex;flex-direction:column;justify-content:center;gap:.5em;height:100%;font-weight:600}.cwh-row{display:flex;align-items:center;gap:.6em}.cwh-row b{flex:1;font-weight:800}.cwh-dot{width:.6em;height:.6em;border-radius:50%}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
+    css: '.cwh{display:flex;flex-direction:column;justify-content:center;gap:.5em;height:100%;font-weight:600}.cwh-row{display:flex;align-items:center;gap:.6em}.cwh-row b{flex:1;font-weight:800}.cwh-note{font-size:.6em;opacity:.85;font-weight:600}.cwh-dot{width:.6em;height:.6em;border-radius:50%}.cwh-dot.on{background:#3ddc84}.cwh-dot.off{background:#ff6b6b}'
   });
 })();

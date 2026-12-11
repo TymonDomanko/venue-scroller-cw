@@ -1,6 +1,7 @@
 /* Carriageworks "Now and next" add-on: a hand-edited programme that shows what's on now and what's next.
    Load: https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js
-   Enter events in the widget settings, one per line:   YYYY-MM-DD HH:MM-HH:MM | Title | Place
+   It also pulls the Carriageworks What's On programme through the shared data worker (/cw/events).
+   Extra events can be typed in the widget settings, one per line:   YYYY-MM-DD HH:MM-HH:MM | Title | Place
    e.g.   2026-12-12 08:00-13:00 | Farmers Market | Public Space
    Times are in the venue's time zone. Events with no end time are treated as 2 hours long. */
 (function () {
@@ -23,34 +24,81 @@
     var seen = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute);
     return guess - (seen - guess);
   }
-  function when(ev, ctx) { return ctx.fmtTime(new Date(ev.start)) + ' – ' + ctx.fmtTime(new Date(ev.end)); }
+  function when(ev, ctx) {
+    var tz = ctx.venue && ctx.venue.tz, day = ymd(ev.start, tz) === ymd(Date.now(), tz) ? '' : ctx.fmtDate(new Date(ev.start), 'weekday') + ' ';
+    return day + ctx.fmtTime(new Date(ev.start)) + ' – ' + ctx.fmtTime(new Date(ev.end)); }
   function card(label, ev, ctx) {
     if (!ev) return '<div class="cwn-card"><div class="cwn-l">' + label + '</div><div class="cwn-t cwn-none">Nothing scheduled</div></div>';
     return '<div class="cwn-card"><div class="cwn-l">' + label + '</div><div class="cwn-t">' + ctx.esc(ev.title) + '</div><div class="cwn-s">' +
       ctx.esc(when(ev, ctx)) + (ev.place ? ' · ' + ctx.esc(ev.place) : '') + '</div></div>';
   }
 
+
+  var DAY = 864e5;
+  function ymd(ms, tz) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Australia/Sydney' }).format(new Date(ms)); }
+  function hm(t) { var p = String(t).split(':'); return [+p[0], +p[1] || 0]; }
+  function dparts(s) { var p = s.split('-'); return [+p[0], +p[1], +p[2]]; }
+  // Carriageworks website events (from the data worker's /cw/events) -> {start,end,title,place} + ongoing items
+  function fromSite(data, tz, showOngoing) {
+    var out = [], ongoing = [], today = ymd(Date.now(), tz);
+    ((data && data.events) || []).forEach(function (e) {
+      var days = [];
+      for (var i = 0; i < 14; i++) days.push(ymd(Date.now() + i * DAY, tz));
+      function add(date, times) {
+        times.forEach(function (t) {
+          var a = hm(t.start), b = t.end ? hm(t.end) : [a[0] + 2, a[1]], d = dparts(date);
+          out.push({ start: wall(d, a[0], a[1], tz), end: wall(d, b[0], b[1], tz), title: e.title, place: e.room || '', fromSite: true });
+        });
+      }
+      if (e.sessions && e.sessions.length) e.sessions.forEach(function (s) { if (s.date >= today && s.times.length) add(s.date, s.times.map(function (t) { return t; })); });
+      else if (e.weekly !== undefined && e.times && e.times.length) days.forEach(function (day) { if (new Date(day + 'T00:00:00Z').getUTCDay() === e.weekly) add(day, e.times); });
+      else if (showOngoing && e.start && e.start <= today && e.end >= today) ongoing.push({ title: e.title, until: e.end });
+    });
+    return { timed: out, ongoing: ongoing };
+  }
+  function untilText(d) { var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1]; }
+  // share with other CW add-ons
+  window.CWEvents = { fromSite: fromSite, ymd: ymd, wall: wall };
+
   VenueScroller.addon({
     id: 'cw-now-next',
     name: 'CW now and next',
     version: '1.0.0',
+    // Carriageworks website events, read through the shared data worker (needs a worker address in the venue settings)
+    data: {
+      id: 'cwEvents', every: 1800,
+      async fetch(ctx) {
+        var base = (ctx.proxy || '').replace(/\/+$/, '');
+        if (!base) return { error: 'No data worker set' };
+        var r = await fetch(base + '/cw/events');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }
+    },
     widgets: {
       cwNowNext: {
         label: 'CW now and next',
-        defaults: { w: 44, h: 16, size: 40, count: 5, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
+        uses: ['cwEvents'],
+        defaults: { w: 44, h: 16, size: 40, count: 5, site: true, ongoing: true, events: '2026-12-12 08:00-13:00 | Farmers Market | Public Space', color: '' },
         fields: [
           ['events', 'Events (date time-time | title | place)', 'area'],
+          ['site', 'Include events from the Carriageworks website', 'chk'],
+          ['ongoing', 'Show ongoing exhibitions after the timed events', 'chk'],
           ['count', 'How many to show (on now + coming up)', 'num'],
           ['size', 'Size (px)', 'num'],
           ['color', 'Colour', 'color']
         ],
         render(w, ctx, page) {
-          var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz);
+          var tz = ctx.venue && ctx.venue.tz, t = Date.now(), evs = parse(w.events, tz), ong = [];
+          if (w.site !== false) { var site = fromSite(ctx.data('cwEvents'), tz, w.ongoing !== false); evs = evs.concat(site.timed).sort(function (a, b) { return a.start - b.start; }); ong = site.ongoing; }
           var cur = evs.filter(function (e) { return t >= e.start && t < e.end; });
           var next = evs.filter(function (e) { return e.start > t; });
           var n = Math.max(1, Math.min(12, +w.count || 5));
           var list = cur.map(function (e) { return ['On now', e]; }).concat(next.map(function (e, i) { return [i ? 'Then' : 'Next', e]; })).slice(0, n);
           var html = list.length ? list.map(function (x) { return card(x[0], x[1], ctx); }).join('') : card('Next', null, ctx);
+          if (list.length < n) html += ong.slice(0, n - list.length).map(function (o) { return '<div class="cwn-card"><div class="cwn-l">Ongoing</div><div class="cwn-t">' + ctx.esc(o.title) + '</div><div class="cwn-s">until ' + ctx.esc(untilText(o.until)) + '</div></div>'; }).join('');
+          var d = ctx.data('cwEvents');
+          if (w.site !== false && d && d.error) html += '<div class="cwn-s cwn-none">Website events unavailable: ' + ctx.esc(d.error) + '</div>';
           return '<div class="cwn" data-fs="' + (+w.size || 48) + '" style="font-size:calc(var(--k) * ' + (+w.size || 48) + 'px);color:' + ctx.esc(w.color || page.ink) + '">' + html + '</div>';
         }
       }
