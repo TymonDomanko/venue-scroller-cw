@@ -85,7 +85,8 @@
     widgets: {
       cwGovee: {
         label: 'CW Govee sensors',
-        uses: ['goveeSensors'],
+        // widgets with their own key or sample readings don't read the shared fetch, so it only runs if one needs the worker's key
+        uses: function (w) { return w.sample || String(w.apiKey || '').trim() ? [] : ['goveeSensors']; },
         defaults: { w: 44, h: 16, size: 36, apiKey: '', unit: '°C', humidity: true, low: 18, high: 25, names: '', sample: false, color: '' },
         fields: [
           ['apiKey', 'Govee API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
