@@ -11,7 +11,7 @@
   var cache = {};   // one per station + key, refreshed every 2 minutes
 
   function load(w, ctx, done) {
-    var id = String(w.stationId || '').trim().toUpperCase(), key = String(w.apiKey || '').trim(), base = (ctx.proxy || '').replace(/\/+$/, '');
+    var st = which(w, ctx), id = st.id, key = st.key, base = (ctx.proxy || '').replace(/\/+$/, '');
     if (!id || w.sample) return;
     var ck = id + '|' + key, c = cache[ck] || (cache[ck] = { at: 0, busy: false, data: null });
     if (c.busy || Date.now() - c.at < 12e4) return;
@@ -21,11 +21,17 @@
     }) : Promise.resolve({ error: 'No data worker set' })).catch(function (e) { return { error: String(e.message || e) }; })
       .then(function (d) { c.data = d; c.busy = false; done(); });
   }
-  function pick(w) {
+  // this widget's own station, else the one already entered elsewhere in the setup (ctx.station), so it only has to be typed once
+  function which(w, ctx) {
+    var id = String(w.stationId || '').trim().toUpperCase(), key = String(w.apiKey || '').trim();
+    if (!id && ctx.station) { var sd = ctx.station() || {}; id = String(sd.id || '').toUpperCase(); key = key || sd.key || ''; }
+    return { id: id, key: key };
+  }
+  function pick(w, ctx) {
     if (w.sample) return SAMPLE;
-    var id = String(w.stationId || '').trim().toUpperCase();
-    if (!id) return { error: 'Enter the station ID in the widget settings' };
-    return (cache[id + '|' + String(w.apiKey || '').trim()] || {}).data;
+    var st = which(w, ctx);
+    if (!st.id) return { error: 'Enter the station ID in the widget settings' };
+    return (cache[st.id + '|' + st.key] || {}).data;
   }
   function ago(iso) {
     var m = Math.round((Date.now() - new Date(iso).getTime()) / 6e4);
@@ -52,6 +58,20 @@
     if (raining) return 'linear-gradient(165deg,#1b2a3f 0%,#2f4561 55%,#4b6383 100%)';
     if (t != null && t >= 35) return 'linear-gradient(165deg,#b83a0d 0%,#e5762a 55%,#f4b04a 120%)';
     return 'linear-gradient(165deg,#0d55b8 0%,#2f86d6 55%,#f0a64a 135%)';
+  }
+  // temperature gradient: deep blue (cold) through teal, green and amber to red (very hot)
+  var TSTOPS = [[0, [24, 52, 120]], [10, [28, 96, 168]], [17, [30, 136, 150]], [22, [58, 150, 80]], [27, [214, 160, 40]], [32, [226, 108, 36]], [38, [190, 40, 34]]];
+  function tcol(t, lift) {
+    t = Math.max(TSTOPS[0][0], Math.min(TSTOPS[TSTOPS.length - 1][0], t));
+    for (var i = 1; i < TSTOPS.length; i++) if (t <= TSTOPS[i][0]) {
+      var a = TSTOPS[i - 1], b = TSTOPS[i], f = (t - a[0]) / (b[0] - a[0]);
+      return 'rgb(' + [0, 1, 2].map(function (k) { return Math.min(255, Math.round((a[1][k] + (b[1][k] - a[1][k]) * f) * (1 + (lift || 0)))); }).join(',') + ')';
+    }
+  }
+  function tempBg(t, day) {
+    if (t == null) return sky(false, day, null);
+    var g = 'linear-gradient(165deg,' + tcol(t - 3, -.25) + ' 0%,' + tcol(t, 0) + ' 55%,' + tcol(t + 5, .12) + ' 130%)';
+    return day ? g : 'linear-gradient(165deg,rgba(8,20,48,.78),rgba(8,20,48,.5)),' + g;
   }
   var UVC = ['#3ea72d', '#fff300', '#f18b00', '#e53210', '#b567a4'];
   var arc = function (a0, a1, r) { var p = function (a) { return [100 + r * Math.cos(Math.PI * (1 - a)), 100 - r * Math.sin(Math.PI * (1 - a))]; }, s = p(a0), e = p(a1); return 'M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 0 1 ' + e[0].toFixed(1) + ' ' + e[1].toFixed(1); };
@@ -86,7 +106,7 @@
   var glyph = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + GL[k] + '</svg>'; };
 
   function body(w, ctx) {
-    var d = pick(w), e = ctx.esc;
+    var d = pick(w, ctx), e = ctx.esc;
     if (!d) return '<div class="cws-v cws-empty" style="background:' + sky(false, true) + '"><b>Reading the station…</b></div>';
     if (d.error) return '<div class="cws-v cws-empty" style="background:' + sky(false, true) + '"><b>Weather station unavailable</b><span>' + e(d.error) + '</span></div>';
     var f = w.unit === '°F', u = f ? '°' : '°', conv = function (c) { return f ? c * 9 / 5 + 32 : c; };
@@ -110,7 +130,7 @@
     if (has(d.solarWm2)) today.push('<li>' + glyph('sun') + '<span>Sunlight ' + Math.round(d.solarWm2) + ' W/m²</span></li>');
     if (has(d.gustKmh) && d.gustKmh > 0) today.push('<li>' + glyph('wind') + '<span>Gusts to ' + sp(d.gustKmh) + ' ' + su + '</span></li>');
     var status = w.sample ? 'Sample readings' : stale ? 'Station offline? Last reading ' + ago(d.observed) : 'Live · ' + ago(d.observed);
-    return '<div class="cws-v" style="background:' + (w.skyBg === false ? 'transparent' : sky(raining, day, d.tempC)) + '">' +
+    return '<div class="cws-v" style="background:' + (w.bgMode === 'None' || (!w.bgMode && w.skyBg === false) ? 'transparent' : w.bgMode === 'Temperature gradient' ? tempBg(d.tempC, day) : sky(raining, day, d.tempC)) + '">' +
       '<div class="cws-hero"><span class="cws-k">' + e(name) + '</span>' +
         '<div class="cws-now"><div class="cws-icon">' + icon(raining, day, cloudy) + '</div><div class="cws-temp">' + e(t) + '<sup>' + u + '</sup></div></div>' +
         '<div class="cws-cond">' + e(cond) + '</div><div class="cws-sub">Feels like ' + e(fl) + '</div>' +
@@ -134,19 +154,19 @@
   VenueScroller.addon({
     id: 'cw-station',
     name: 'CW Weather station',
-    version: '2.0.0',
+    version: '2.1.0',
     widgets: {
       cwStation: {
         label: 'CW Weather station',
-        defaults: { w: 46, h: 22, size: 34, stationId: '', apiKey: '', title: '', unit: '°C', speed: 'km/h', uv: true, skyBg: true, sample: false, color: '' },
+        defaults: { w: 46, h: 22, size: 34, stationId: '', apiKey: '', title: '', unit: '°C', speed: 'km/h', uv: true, bgMode: 'Weather sky', sample: false, color: '' },
         fields: [
-          ['stationId', 'Weather station ID (from your Weather Underground station page)', 'text'],
+          ['stationId', 'Weather station ID (blank = the one already set up on another widget or page rule here)', 'text'],
           ['apiKey', 'API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
           ['title', 'Heading (blank = the station\'s name)', 'text'],
           ['unit', 'Temperature unit', 'sel', ['°C', '°F']],
           ['speed', 'Wind speed unit', 'sel', ['km/h', 'mph']],
           ['uv', 'Show UV when the station has a sensor', 'chk'],
-          ['skyBg', 'Weather-matched sky background', 'chk'],
+          ['bgMode', 'Background', 'sel', ['Weather sky', 'Temperature gradient', 'None']],
           ['sample', 'Use sample readings (for setting up)', 'chk'],
           ['size', 'Text size (px)', 'num']
         ],
