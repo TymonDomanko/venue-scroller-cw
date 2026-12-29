@@ -67,7 +67,7 @@
   }
 
   function refresh(el, w, ctx) {
-    var box = el.querySelector('.cwg');
+    var box = el.classList && el.classList.contains('cwg') ? el : el.querySelector('.cwg');   // the screen passes the widget's own root element
     if (!box) return;
     load(w, ctx, function () { var h = body(w, ctx); if (box._html !== h) { box._html = h; box.innerHTML = h; } });
   }
@@ -614,7 +614,7 @@
       '<div class="cws-foot' + (stale ? ' cws-stale' : '') + '">' + (w.sample ? 'Sample readings' : stale ? 'Station offline? Last reading ' + e(ago(d.observed)) : 'Updated ' + e(ago(d.observed))) + '</div>';
   }
   function refresh(el, w, ctx) {
-    var box = el.querySelector('.cws');
+    var box = el.classList && el.classList.contains('cws') ? el : el.querySelector('.cws');   // the screen passes the widget's own root element
     if (!box) return;
     var h = body(w, ctx); if (box._html !== h) { box._html = h; box.innerHTML = h; }
     load(w, ctx, function () { var h2 = body(w, ctx); if (box._html !== h2) { box._html = h2; box.innerHTML = h2; } });
