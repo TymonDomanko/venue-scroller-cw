@@ -62,7 +62,7 @@
   }
 
   function refresh(el, w, ctx) {
-    var box = el.querySelector('.cwg');
+    var box = el.classList && el.classList.contains('cwg') ? el : el.querySelector('.cwg');   // the screen passes the widget's own root element
     if (!box) return;
     load(w, ctx, function () { var h = body(w, ctx); if (box._html !== h) { box._html = h; box.innerHTML = h; } });
   }
