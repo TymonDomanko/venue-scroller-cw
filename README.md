@@ -17,6 +17,7 @@ URLs look like `https://tymondomanko.github.io/venue-scroller-cw/addons/<file>.j
 | Now and next (Carriageworks What's On via the shared data worker, plus typed events) | `https://tymondomanko.github.io/venue-scroller-cw/addons/now-next.js` |
 | Last entry countdown ("Hockney last entry in 45 min", "Wake in Fright starts in 20 min"; needs now-next.js too) | `https://tymondomanko.github.io/venue-scroller-cw/addons/last-entry.js` |
 | Govee sensors (temperature and humidity from Govee thermometers, via the data worker's `/govee/sensors`; needs the `GOVEE_API_KEY` worker secret, or tick "Use sample readings") | `https://tymondomanko.github.io/venue-scroller-cw/addons/govee.js` |
+| Weather station (live readings from a Weather Underground personal weather station such as Holman, via the data worker's `/pws/current`; needs the station ID and an API key in the widget, or the `PWS_API_KEY` worker secret, or tick "Use sample readings") | `https://tymondomanko.github.io/venue-scroller-cw/addons/station.js` |
 
 ## Write a new add-on
 
