@@ -151,28 +151,45 @@
     paint(); load(w, ctx, paint);
   }
 
+  var viaWeather = function () { return !!(window.LiveData && window.LiveData.stationRender); };
+  var NEW_FIELDS = [
+    ['stationId', 'Weather station ID (blank = the one already set up on another widget or page rule here)', 'text'],
+    ['apiKey', 'API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
+    ['fill', 'Fill in what the station doesn\'t measure (UV, rain chance, highs and lows, air quality, warnings) from the forecast', 'chk'],
+    ['title', 'Heading (blank = the station\'s name)', 'text'],
+    ['bgMode', 'Background', 'sel', ['Weather sky', 'Temperature gradient', 'None']],
+    ['size', 'Text size (px)', 'num'],
+    ['tHum', 'Humidity', 'chk'], ['tWind', 'Wind', 'chk'], ['tUV', 'UV', 'chk'], ['tAQ', 'Air quality', 'chk'],
+    ['actions', 'Safety actions', 'chk'], ['tips', 'Temperature & sun tips', 'chk'],
+    ['sample', 'Use sample readings (for setting up)', 'chk'],
+    ['color', 'Colour', 'color']
+  ];
+  var OLD_FIELDS = [
+    ['stationId', 'Weather station ID (blank = the one already set up on another widget or page rule here)', 'text'],
+    ['apiKey', 'API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
+    ['title', 'Heading (blank = the station\'s name)', 'text'],
+    ['unit', 'Temperature unit', 'sel', ['°C', '°F']],
+    ['speed', 'Wind speed unit', 'sel', ['km/h', 'mph']],
+    ['uv', 'Show UV when the station has a sensor', 'chk'],
+    ['bgMode', 'Background', 'sel', ['Weather sky', 'Temperature gradient', 'None']],
+    ['sample', 'Use sample readings (for setting up)', 'chk'],
+    ['size', 'Text size (px)', 'num']
+  ];
+
   VenueScroller.addon({
     id: 'cw-station',
     name: 'CW Weather station',
-    version: '2.1.0',
+    version: '3.0.0',
     widgets: {
       cwStation: {
         label: 'CW Weather station',
-        defaults: { w: 46, h: 22, size: 34, stationId: '', apiKey: '', title: '', unit: '°C', speed: 'km/h', uv: true, bgMode: 'Weather sky', sample: false, color: '' },
-        fields: [
-          ['stationId', 'Weather station ID (blank = the one already set up on another widget or page rule here)', 'text'],
-          ['apiKey', 'API key (blank = use the data worker\'s key). Stored in this setup, so anyone who can open the screen maker or a backup can see it', 'password'],
-          ['title', 'Heading (blank = the station\'s name)', 'text'],
-          ['unit', 'Temperature unit', 'sel', ['°C', '°F']],
-          ['speed', 'Wind speed unit', 'sel', ['km/h', 'mph']],
-          ['uv', 'Show UV when the station has a sensor', 'chk'],
-          ['bgMode', 'Background', 'sel', ['Weather sky', 'Temperature gradient', 'None']],
-          ['sample', 'Use sample readings (for setting up)', 'chk'],
-          ['size', 'Text size (px)', 'num']
-        ],
-        mount(el, w, ctx) { refresh(el, w, ctx); },
-        tick(el, w, ctx) { refresh(el, w, ctx); },
-        render(w, ctx) { return '<div class="cws" style="font-size:calc(var(--k) * ' + (+w.size || 34) + 'px)">' + body(w, ctx) + '</div>'; }
+        defaults: { w: 46, h: 22, size: 34, stationId: '', apiKey: '', fill: true, title: '', bgMode: 'Weather sky', tHum: true, tWind: true, tUV: true, tAQ: true, actions: true, tips: true, unit: '°C', speed: 'km/h', uv: true, sample: false, color: '' },
+        // with the Weather & safety add-on loaded (built in) this is the same page fed by the station, warnings and tips included;
+        // the older tile layout below is only a fallback
+        fields: function () { return window.LiveData && window.LiveData.stationRender ? NEW_FIELDS : OLD_FIELDS; }(),
+        mount(el, w, ctx) { if (!viaWeather()) refresh(el, w, ctx); },
+        tick(el, w, ctx) { if (viaWeather()) window.LiveData.stationTick(el, w, ctx); else refresh(el, w, ctx); },
+        render(w, ctx, page) { if (viaWeather()) return window.LiveData.stationRender(w, ctx, page); return '<div class="cws" style="font-size:calc(var(--k) * ' + (+w.size || 34) + 'px)">' + body(w, ctx) + '</div>'; }
       }
     },
     templates: {
