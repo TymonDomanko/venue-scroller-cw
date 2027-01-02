@@ -1,6 +1,6 @@
 /* Template add-on for Carriageworks. Copy this file, rename it, and change the id, name and widget.
-   Load it in the screen maker under Add-ons with its full URL:
-   https://tymondomanko.github.io/venue-scroller-cw/addons/template.js
+   This file is a starting point and is NOT published (the _template folder isn't served). To make a real add-on,
+   copy it to addons/<name>.js; it then joins addons/all.js automatically.
    Guide to the add-on format: https://github.com/TymonDomanko/venue-scroller/blob/main/ADDONS.md */
 VenueScroller.addon({
   id: 'cw-template',          // unique; never change it once a screen uses it
